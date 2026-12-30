@@ -1,0 +1,42 @@
+{
+  "test_rows": 8601,
+  "test_bankrupt": 417,
+  "additivity_max_error": 1.811981201171875e-05,
+  "importance_rank_stability": 0.969,
+  "deletion": {
+    "steps": [
+      0,
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "SHAP order": [
+      0.823,
+      0.664,
+      0.484,
+      0.143,
+      0.008,
+      0.001,
+      0.0
+    ],
+    "Random order": [
+      0.823,
+      0.785,
+      0.757,
+      0.703,
+      0.548,
+      0.348,
+      0.078
+    ]
+  },
+  "top_ratios": [
+    "profit on operating activities / financial expenses",
+    "(current assets - inventory) / short-term liabilities",
+    "operating expenses / total liabilities",
+    "sales (n) / sales (n-1)",
+    "[(cash + short-term securities + receivables - short-term liabilities) / (operating expenses - depreciation)] * 365"
+  ]
+}

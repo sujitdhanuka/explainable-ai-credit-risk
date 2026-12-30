@@ -1,0 +1,5 @@
+ratio,value,log_odds
+(current assets - inventory) / short-term liabilities,0.128,2.62
+(gross profit + extraordinary items + financial expenses) / total assets,,1.96
+[(cash + short-term securities + receivables - short-term liabilities) / (operating expenses - depreciation)] * 365,-7.938,1.247
+(current liabilities * 365) / cost of products sold,551.72,0.96

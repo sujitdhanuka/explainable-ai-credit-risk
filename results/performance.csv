@@ -1,0 +1,4 @@
+model,roc_auc,pr_auc,precision,recall,f1,brier
+Altman Z < 1.81,0.675,0.106,0.1,0.504,0.167,
+Logistic,0.89,0.472,0.482,0.568,0.521,0.033
+XGBoost,0.978,0.855,0.853,0.724,0.783,0.017
