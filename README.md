@@ -18,6 +18,10 @@ Predicts company bankruptcy from 64 financial ratios, explains each prediction w
 
 **Treat the pooled scores as optimistic.** The data has no firm identifier, so one firm may appear in several yearly files and reach both train and test. Training within a single file avoids this. It gives ROC-AUC of 0.93 to 0.96 and PR-AUC of 0.67 to 0.77 ([table](results/single_horizon.csv)), though part of that drop comes from having less training data.
 
+## Paper
+
+[Bankruptcy Prediction Using Financial Ratios and Explainable Machine Learning](paper/paper.pdf) covers the data, method, results and limitations ([LaTeX source](paper/paper.tex)).
+
 ## Can the explanations be trusted?
 
 | Check | Question | Result |

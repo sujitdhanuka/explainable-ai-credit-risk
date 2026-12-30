@@ -1,0 +1,193 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,amsmath,booktabs,caption}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\title{Bankruptcy Prediction Using Financial Ratios and Explainable Machine Learning}
+\author{Sujit Dhanuka}
+\date{October 2024, revised December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper predicts the bankruptcy of Polish companies from 64 financial ratios and tests whether the model's explanations can be trusted. The data holds 43,405 company statements, of which 4.8\% belong to firms that later went bankrupt. The Altman Z-score is a weak baseline: at the 1.81 cut-off it finds 49\% of bankrupt firms with 10\% precision. In exploratory experiments, XGBoost reached 84\% precision and 66\% recall. Oversampling with SMOTE raised recall to 71\% but lowered precision to 68\%. A revised pipeline removes repeated statements and chooses its threshold on separate validation data. On held-out data it reaches a ROC-AUC of 0.978, with 85\% precision and 72\% recall. SHAP explanations of this model add up to its output, stay stable when it is refitted, and identify ratios that drive its predictions. Scores fall when each forecasting horizon is modelled separately, so the pooled results should be read as optimistic.
+\end{abstract}
+
+\section{Introduction}
+Lenders, investors and regulators all need early warning that a company may fail. A useful model must do two things: find failing firms without raising too many false alarms, and give reasons that a credit officer can check. This paper addresses both. It compares a classical score with machine learning on the same data, then tests the explanations instead of assuming they are right.
+
+\section{Related work}
+Beaver \cite{beaver} showed that single financial ratios differ between failing and healthy firms years before failure. Altman \cite{altman} combined five ratios into the Z-score. Ohlson \cite{ohlson} replaced discriminant analysis with a logit model that gives a probability, and Zmijewski \cite{zmijewski} examined the bias caused by unrepresentative samples of failed firms. Shumway \cite{shumway} argued for hazard models that use every year of a firm's history. Merton \cite{merton} took a different route and derived default risk from the value of a firm's assets. That approach needs market prices, which this dataset does not contain, so it is not tested here.
+
+Zi\k{e}ba, Tomczak and Tomczak \cite{zieba} introduced the Polish dataset used in this paper and applied boosted trees to it. XGBoost \cite{xgboost} is an efficient implementation of boosted trees, SMOTE \cite{smote} is a common way to oversample a rare class, and SHAP \cite{shap} divides a prediction among the input features.
+
+\section{Data}
+The Polish Companies Bankruptcy data comes from the UCI Machine Learning Repository. Bankrupt firms were observed from 2000 to 2012 and surviving firms from 2007 to 2013. Each of the five files matches one forecasting horizon.
+
+\begin{table}[h]\centering
+\caption{Statements by file}
+\begin{tabular}{lrrr}
+\toprule
+File & Years before outcome & Statements & Bankrupt \\
+\midrule
+1 & 5 & 7,027 & 271 \\
+2 & 4 & 10,173 & 400 \\
+3 & 3 & 10,503 & 495 \\
+4 & 2 & 9,792 & 515 \\
+5 & 1 & 5,910 & 410 \\
+\midrule
+Total & & 43,405 & 2,091 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three features of the data affect the results:
+\begin{itemize}
+\item \textbf{Missing values.} 41,322 cells are empty, and 54\% of statements have at least one gap. Attr37, current assets less inventories over long-term liabilities, is missing in 44\% of statements.
+\item \textbf{Repeated statements.} 401 statements are copies of others. Left in, a copy can appear in both training and test data.
+\item \textbf{Row order.} Bankrupt firms come last in each file, so a row number used as a feature reveals the answer.
+\end{itemize}
+
+\section{Method}
+\subsection{Altman Z-score}
+\begin{equation}
+Z = 1.2A + 1.4B + 3.3C + 0.6D + 1.0E
+\end{equation}
+Here $A$ is working capital over total assets (Attr3), $B$ is retained earnings over total assets (Attr6), $C$ is EBIT over total assets (Attr7), $D$ is equity over total liabilities (Attr8) and $E$ is sales over total assets (Attr9). Altman used the market value of equity in $D$. The dataset has only book value, which is used instead. Firms below 1.81 are in the distress zone and firms above 2.99 are in the safe zone.
+
+\subsection{Exploratory experiments}
+The first set of experiments used all five files with a random 80/20 split. Attr37 was dropped, other gaps were filled with zero, and features were added: approximate balance-sheet amounts recovered from the logarithm of total assets, a count of missing values, and the Z-score. Four versions of XGBoost were compared:
+\begin{enumerate}
+\item all features, with default settings;
+\item the 10 best features from recursive feature elimination, after scaling;
+\item the 30 best features, after clipping outliers at 1.5 interquartile ranges;
+\item the 30 best features, after balancing the training data with SMOTE.
+\end{enumerate}
+
+\subsection{Revised pipeline}
+The revised pipeline fixes weaknesses found in those experiments. It removes repeated statements, never uses the row number, and splits the data 60/20/20 into training, validation and test sets, stratified by class and horizon. Thresholds are chosen on validation data only. XGBoost receives the 64 ratios and the horizon, with gaps left as missing. Logistic regression is included as a simpler benchmark.
+
+\section{Results}
+\subsection{Altman Z-score}
+\begin{table}[h]\centering
+\caption{Altman Z-score on all 43,405 statements, bankrupt class}
+\begin{tabular}{lrrr}
+\toprule
+Rule & Precision & Recall & F1 \\
+\midrule
+$Z \le 1.81$ & 0.10 & 0.49 & 0.16 \\
+$Z \le 2.99$ & 0.07 & 0.72 & 0.13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The higher cut-off finds more failing firms, but about 93\% of its warnings are false. The weights were fitted to American manufacturers in the 1960s, so weak results on Polish firms are not surprising.
+
+\subsection{Exploratory experiments}
+\begin{table}[h]\centering
+\caption{Exploratory XGBoost models, bankrupt class, 8,679 test statements (411 bankrupt)}
+\begin{tabular}{lrrr}
+\toprule
+Model & Precision & Recall & F1 \\
+\midrule
+All features & 0.84 & 0.66 & 0.74 \\
+10 features, scaled & 0.69 & 0.59 & 0.64 \\
+30 features, clipped & 0.88 & 0.66 & 0.75 \\
+30 features, SMOTE & 0.68 & 0.71 & 0.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With outliers clipped, 30 features did as well as the full set, while cutting to 10 lowered both precision and recall. SMOTE found more bankrupt firms at the price of more false alarms, and its F1 was lower than that of the model without it. The first model's threshold was chosen on the test set, so its scores are slightly flattering. The other three used the training set.
+
+\subsection{Revised pipeline}
+\begin{table}[h]\centering
+\caption{Revised pipeline, 8,601 test statements (417 bankrupt)}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & ROC-AUC & PR-AUC & Precision & Recall & F1 \\
+\midrule
+Altman $Z < 1.81$ & 0.675 & 0.106 & 0.10 & 0.50 & 0.17 \\
+Logistic regression & 0.890 & 0.472 & 0.48 & 0.57 & 0.52 \\
+XGBoost & 0.978 & 0.855 & 0.85 & 0.72 & 0.78 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With so few bankruptcies, PR-AUC is more informative than ROC-AUC, and it separates the three models clearly.
+
+\subsection{One horizon at a time}
+The data has no company identifier, so the same firm may appear in several files and reach both training and test data. Training within one file avoids this.
+
+\begin{table}[h]\centering
+\caption{XGBoost trained separately for each horizon}
+\begin{tabular}{rrrrr}
+\toprule
+Years before outcome & Test statements & Bankrupt & ROC-AUC & PR-AUC \\
+\midrule
+1 & 1,170 & 81 & 0.956 & 0.774 \\
+2 & 1,942 & 102 & 0.927 & 0.679 \\
+3 & 2,084 & 99 & 0.939 & 0.667 \\
+4 & 2,017 & 79 & 0.957 & 0.751 \\
+5 & 1,389 & 54 & 0.928 & 0.711 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+PR-AUC falls from 0.855 to between 0.667 and 0.774. Some of the fall comes from having less training data, and the two causes cannot be separated without company identifiers. Scores do not decline steadily with distance from the outcome, but each test set has only 54 to 102 bankruptcies, so small differences should not be over-read.
+
+\section{Explainability}
+\subsection{Which ratios matter}
+Figure~\ref{fig:shap} shows the ratios with the largest average SHAP values. The five strongest are operating profit over financial expenses, the quick ratio (current assets less inventory, over short-term liabilities), operating expenses over total liabilities, sales growth, and a liquidity measure based on cash, securities and receivables. They describe interest cover, liquidity and growth. None of the five is a component of the Z-score.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{../results/shap_summary.png}
+\caption{SHAP values for the strongest features. Each dot is one test statement.}\label{fig:shap}
+\end{figure}
+
+\subsection{Can the explanations be trusted?}
+\begin{itemize}
+\item \textbf{Additivity.} SHAP values should sum to the model's output. The largest error was below 0.00002 log-odds.
+\item \textbf{Stability.} The model was refitted with two other random seeds. The average rank correlation between the feature rankings was 0.97.
+\item \textbf{Deletion.} For the 300 riskiest test statements, blanking each firm's top four ratios by SHAP cut the average predicted risk from 0.82 to 0.14. Blanking four random ratios cut it only to 0.70 (Figure~\ref{fig:del}).
+\end{itemize}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.75\textwidth]{../results/deletion_test.png}
+\caption{Deletion test. A faster fall means the explanation found ratios the model relies on.}\label{fig:del}
+\end{figure}
+
+These checks show that the explanations describe the model faithfully. They do not show that the ratios cause bankruptcy.
+
+\section{Limitations}
+\begin{itemize}
+\item Without company identifiers, pooled results may include the same firm in training and test data.
+\item The exploratory experiments kept repeated statements and used a single random split.
+\item Many ratios are correlated, so SHAP can divide credit between near-duplicates.
+\item Blanking ratios in the deletion test can create firms that would not exist in practice.
+\item The data covers Polish firms from 2000 to 2013 and may not transfer to other countries or periods.
+\end{itemize}
+
+\section{Conclusion}
+XGBoost predicts bankruptcy far better than the Altman Z-score on this data, and better than logistic regression. Oversampling with SMOTE trades precision for recall and does not improve F1. The SHAP explanations pass checks of additivity, stability and deletion, and they point to interest cover and liquidity as the main warning signs. The most useful next steps are data with company identifiers, a test on later years, and a test on firms from another country.
+
+\section*{Data and code}
+Code, notebooks, results and data: \url{https://github.com/sujitdhanuka/explainable-ai-credit-risk}. The dataset is Polish Companies Bankruptcy, UCI Machine Learning Repository, \url{https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data}, licensed CC BY 4.0.
+
+\begin{thebibliography}{99}
+\bibitem{altman} Altman, E. I. (1968). Financial ratios, discriminant analysis and the prediction of corporate bankruptcy. \emph{The Journal of Finance}, 23(4), 589--609.
+\bibitem{beaver} Beaver, W. H. (1966). Financial ratios as predictors of failure. \emph{Journal of Accounting Research}, 4, 71--111.
+\bibitem{smote} Chawla, N. V., Bowyer, K. W., Hall, L. O., \& Kegelmeyer, W. P. (2002). SMOTE: Synthetic minority over-sampling technique. \emph{Journal of Artificial Intelligence Research}, 16, 321--357.
+\bibitem{xgboost} Chen, T., \& Guestrin, C. (2016). XGBoost: A scalable tree boosting system. \emph{Proceedings of the 22nd ACM SIGKDD Conference}, 785--794.
+\bibitem{shap} Lundberg, S. M., \& Lee, S.-I. (2017). A unified approach to interpreting model predictions. \emph{Advances in Neural Information Processing Systems}, 30.
+\bibitem{merton} Merton, R. C. (1974). On the pricing of corporate debt: The risk structure of interest rates. \emph{The Journal of Finance}, 29(2), 449--470.
+\bibitem{ohlson} Ohlson, J. A. (1980). Financial ratios and the probabilistic prediction of bankruptcy. \emph{Journal of Accounting Research}, 18(1), 109--131.
+\bibitem{shumway} Shumway, T. (2001). Forecasting bankruptcy more accurately: A simple hazard model. \emph{The Journal of Business}, 74(1), 101--124.
+\bibitem{zieba} Zi\k{e}ba, M., Tomczak, S. K., \& Tomczak, J. M. (2016). Ensemble boosted trees with synthetic features generation in application to bankruptcy prediction. \emph{Expert Systems with Applications}, 58, 93--101.
+\bibitem{zmijewski} Zmijewski, M. E. (1984). Methodological issues related to the estimation of financial distress prediction models. \emph{Journal of Accounting Research}, 22, 59--82.
+\end{thebibliography}
+\end{document}
