@@ -48,10 +48,23 @@ The highest-risk firm in the test set that did go bankrupt. Weak liquid assets r
 pip install -r requirements.txt
 pytest
 export PYTHONPATH=.
-python scripts/download_data.py
 python scripts/run.py
 python scripts/check_horizons.py
 ```
+
+The data is included in `data/`. `scripts/download_data.py` fetches a fresh copy from UCI.
+
+## Notebooks
+
+The original exploratory work, kept as a record. The scripts above supersede its results.
+
+| Notebook | Contents |
+|---|---|
+| [Pycaret_explainable_AI](Notebook/Pycaret_explainable_AI.ipynb) | Data exploration, Altman baseline, PyCaret models and SHAP plots |
+| [RFE_IQR_clipping](Notebook/RFE_IQR_clipping.ipynb) | Feature selection and outlier clipping |
+| [SMOTE-ing](Notebook/SMOTE-ing.ipynb) | Oversampling the bankrupt class |
+
+They need extra packages such as PyCaret, and the PyCaret notebook has the row-order trap described above: `reset_index()` adds the row number as a column.
 
 ## Limitations
 
