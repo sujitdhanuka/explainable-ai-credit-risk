@@ -60,11 +60,14 @@ The original exploratory work, kept as a record. The scripts above supersede its
 
 | Notebook | Contents |
 |---|---|
+| [Bankruptcy](Notebook/Bankruptcy.ipynb) | Main exploration: missing values, derived ratios, Altman Z-score and XGBoost |
+| [Bankruptcy_first_version](Notebook/Bankruptcy_first_version.ipynb) | Earlier version, with a grid search that takes a long time to run |
+| [ratio_groups](Notebook/ratio_groups.ipynb) | Splits the ratios into two groups and writes them to `data/ratio_groups/` |
 | [Pycaret_explainable_AI](Notebook/Pycaret_explainable_AI.ipynb) | Data exploration, Altman baseline, PyCaret models and SHAP plots |
 | [RFE_IQR_clipping](Notebook/RFE_IQR_clipping.ipynb) | Feature selection and outlier clipping |
 | [SMOTE-ing](Notebook/SMOTE-ing.ipynb) | Oversampling the bankrupt class |
 
-They need extra packages such as PyCaret, and the PyCaret notebook has the row-order trap described above: `reset_index()` adds the row number as a column.
+Some need extra packages such as PyCaret, and the PyCaret notebook has the row-order trap described above: `reset_index()` adds the row number as a column.
 
 ## Limitations
 
@@ -76,6 +79,8 @@ They need extra packages such as PyCaret, and the PyCaret notebook has the row-o
 ## Data
 
 [Polish Companies Bankruptcy](https://archive.ics.uci.edu/dataset/365/polish+companies+bankruptcy+data), UCI Machine Learning Repository, CC BY 4.0. Zięba, Tomczak and Tomczak (2016), *Ensemble boosted trees with synthetic features generation in application to bankruptcy prediction*.
+
+`data/taiwan_bankruptcy.csv` is a second dataset, not used by the code yet: [Taiwanese Bankruptcy Prediction](https://archive.ics.uci.edu/dataset/572/taiwanese+bankruptcy+prediction), UCI Machine Learning Repository, CC BY 4.0, 6,819 firms with 95 ratios.
 
 ## Related
 
